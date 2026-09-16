@@ -1,0 +1,2 @@
+# This project uses only Python standard library modules.
+# No third-party dependency is required for the admin UI.
