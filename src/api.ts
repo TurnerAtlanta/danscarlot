@@ -94,7 +94,10 @@ export async function updateCar(car: Car): Promise<Car> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(car)
   })
-  if (!res.ok) throw new Error('Failed to update car')
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.error ?? 'Failed to update car')
+  }
   return res.json()
 }
 
