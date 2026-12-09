@@ -6,6 +6,36 @@ export interface FinancialEntry {
   amount: number
 }
 
+export interface BillOfSale {
+  odometer: string
+  saleDate: string
+  price: string
+  sellerName: string
+  sellerName2: string
+  sellerStreet: string
+  sellerCity: string
+  sellerState: string
+  sellerZip: string
+  sellerCounty: string
+  sellerTaxId: string
+  sellerSalesTax: string
+  courtCase: string
+  buyerName: string
+  buyerName2: string
+  buyerStreet: string
+  buyerCity: string
+  buyerState: string
+  buyerZip: string
+  buyerCounty: string
+  lienName: string
+  lienStreet: string
+  lienCity: string
+  lienState: string
+  lienZip: string
+  lienPhone: string
+  completedAt?: string
+}
+
 export interface Car {
   id: string
   make: string
@@ -33,6 +63,7 @@ export interface Car {
   maintenenceCosts?: FinancialEntry[]
   addedCost?: number
   addedCosts?: FinancialEntry[]
+  billOfSale?: BillOfSale
 }
 
 export async function getCars(): Promise<Car[]> {

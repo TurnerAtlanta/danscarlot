@@ -1,10 +1,14 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useTheme } from '../ThemeContext'
+import { getCars } from '../api'
 import { Sun, Moon, CarFront } from 'lucide-react'
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { darkMode, setDarkMode } = useTheme()
   const location = useLocation()
+  const { data: cars } = useQuery({ queryKey: ['cars'], queryFn: getCars })
+  const pendingBills = (cars ?? []).filter((c) => c.status === 'sold' && !c.billOfSale?.completedAt).length
 
   return (
     <div className={darkMode ? 'dark bg-slate-950' : 'bg-slate-50 text-slate-900'}>
@@ -29,6 +33,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 }
               >
                 Add Car
+              </Link>
+              <Link to="/?needsBill=1" className="relative text-slate-300">
+                Bills of Sale
+                {pendingBills > 0 && (
+                  <span className="ml-1 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">{pendingBills}</span>
+                )}
               </Link>
               <button
                 type="button"
