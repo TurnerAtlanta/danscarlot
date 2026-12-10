@@ -30,6 +30,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               >
                 Add Car
               </Link>
+              <Link
+                to="/reports"
+                className={
+                  location.pathname === '/reports' ? 'text-brand font-medium' : 'text-slate-300'
+                }
+              >
+                Reports
+              </Link>
               <button
                 type="button"
                 onClick={() => setDarkMode(!darkMode)}
