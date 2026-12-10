@@ -10,6 +10,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { data: cars } = useQuery({ queryKey: ['cars'], queryFn: getCars })
   const pendingBills = (cars ?? []).filter((c) => c.status === 'sold' && !c.billOfSale?.completedAt).length
 
+  const linkClass = (path: string) =>
+    location.pathname === path ? 'text-brand font-medium' : 'text-slate-300'
+
   return (
     <div className={darkMode ? 'dark bg-slate-950' : 'bg-slate-50 text-slate-900'}>
       <div className="min-h-screen flex flex-col">
@@ -20,18 +23,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="font-semibold tracking-wide">Dan&apos;s Car Lot</span>
             </Link>
             <nav className="flex items-center gap-4 text-sm">
-              <Link
-                to="/"
-                className={location.pathname === '/' ? 'text-brand font-medium' : 'text-slate-300'}
-              >
+              <Link to="/dashboard" className={linkClass('/dashboard')}>
+                Dashboard
+              </Link>
+              <Link to="/" className={linkClass('/')}>
                 Inventory
               </Link>
-              <Link
-                to="/add"
-                className={
-                  location.pathname === '/add' ? 'text-brand font-medium' : 'text-slate-300'
-                }
-              >
+              <Link to="/add" className={linkClass('/add')}>
                 Add Car
               </Link>
               <Link to="/?needsBill=1" className="relative text-slate-300">
@@ -39,6 +37,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {pendingBills > 0 && (
                   <span className="ml-1 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">{pendingBills}</span>
                 )}
+              <Link to="/reports" className={linkClass('/reports')}>
+                Reports
               </Link>
               <button
                 type="button"

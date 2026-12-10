@@ -8,6 +8,9 @@ import AddCar from './components/CarManager/AddCar'
 import EditCar from './components/CarManager/EditCar'
 import CarDetail from './components/CarManager/CarDetail'
 import BillOfSale from './components/BillOfSale/BillOfSale'
+import Dashboard from './components/Dashboard'
+import Reports from './components/Reports'
+import FinancialStatements from './components/FinancialStatements'
 import { ThemeProvider } from './ThemeContext'
 
 const queryClient = new QueryClient()
@@ -34,10 +37,13 @@ function AppContent() {
       <Layout>
         <Routes>
           <Route path="/" element={<CarList />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/add" element={<AddCar />} />
           <Route path="/cars/:id" element={<CarDetail />} />
           <Route path="/cars/:id/bill-of-sale" element={<BillOfSale />} />
           <Route path="/edit/:id" element={<EditCar />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/financials" element={<FinancialStatements />} />
         </Routes>
         <Toaster position="top-right" />
       </Layout>
