@@ -31,6 +31,7 @@ export interface Car {
   maintenenceCosts?: FinancialEntry[]
   addedCost?: number
   addedCosts?: FinancialEntry[]
+  billOfSale?: Record<string, string>
 }
 
 export interface Env {
@@ -58,6 +59,24 @@ function json(body: unknown, status = 200): Response {
 const MAX_STRING_LENGTH = 500
 const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{5,17}$/i
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}/
+
+const BOS_KEYS = [
+  'odometer', 'saleDate', 'price',
+  'sellerName', 'sellerName2', 'sellerStreet', 'sellerCity', 'sellerState', 'sellerZip',
+  'sellerCounty', 'sellerTaxId', 'sellerSalesTax', 'courtCase',
+  'buyerName', 'buyerName2', 'buyerStreet', 'buyerCity', 'buyerState', 'buyerZip', 'buyerCounty',
+  'lienName', 'lienStreet', 'lienCity', 'lienState', 'lienZip', 'lienPhone',
+  'completedAt'
+] as const
+
+const BOS_REQUIRED = [
+  'odometer', 'saleDate', 'price',
+  'sellerName', 'sellerStreet', 'sellerCity', 'sellerState', 'sellerZip', 'sellerTaxId', 'sellerSalesTax',
+  'buyerName', 'buyerStreet', 'buyerCity', 'buyerState', 'buyerZip', 'buyerCounty'
+] as const
+
+const ZIP_PATTERN = /^\d{5}(-\d{4})?$/
+const STATE_PATTERN = /^[A-Za-z]{2}$/
 
 function parseEntryList(value: unknown): FinancialEntry[] {
   if (Array.isArray(value)) {
@@ -99,6 +118,35 @@ function sumEntries(entries: FinancialEntry[] = []): number {
   return entries.reduce((total, entry) => total + Number(entry.amount || 0), 0)
 }
 
+function sanitizeBillOfSale(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const source = value as Record<string, unknown>
+  const out: Record<string, string> = {}
+  for (const key of BOS_KEYS) {
+    const v = source[key]
+    if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 200)
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function validateBillOfSale(bos: Record<string, string>, vin: string, year: number): string | undefined {
+  for (const key of BOS_REQUIRED) {
+    if (!bos[key]) return `Bill of sale is missing ${key}`
+  }
+  if (vin.length !== 17) return 'Bill of sale requires a 17-character VIN'
+
+  const odometer = bos.odometer.toLowerCase()
+  const exempt = odometer === 'exempt' && new Date().getFullYear() - year >= 20
+  if (!exempt && !/^\d{1,7}$/.test(odometer)) return 'Invalid odometer reading'
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(bos.saleDate)) return 'Invalid sale date'
+  const price = Number(bos.price)
+  if (!Number.isFinite(price) || price < 0) return 'Invalid bill of sale price'
+  if (!ZIP_PATTERN.test(bos.sellerZip) || !ZIP_PATTERN.test(bos.buyerZip)) return 'Invalid ZIP code'
+  if (!STATE_PATTERN.test(bos.sellerState) || !STATE_PATTERN.test(bos.buyerState)) return 'Invalid state'
+  return undefined
+}
+
 function sanitizeCarInput(body: Partial<Car>): { car?: Omit<Car, 'id'>; error?: string } {
   const make = String(body.make ?? '').trim()
   const model = String(body.model ?? '').trim()
@@ -132,6 +180,14 @@ function sanitizeCarInput(body: Partial<Car>): { car?: Omit<Car, 'id'>; error?: 
   }
   if (!VIN_PATTERN.test(vin)) return { error: 'Invalid VIN' }
   if (!Number.isFinite(year) || year < 1900 || year > 2100) return { error: 'Invalid year' }
+
+  const billOfSale = sanitizeBillOfSale(body.billOfSale)
+  if (billOfSale?.completedAt) {
+    const bosError = validateBillOfSale(billOfSale, vin, year)
+    if (bosError) return { error: bosError }
+    billOfSale.completedAt = new Date().toISOString()
+  }
+
   if (!Number.isFinite(price) || price < 0) return { error: 'Invalid price' }
   if (!Number.isFinite(mileage) || mileage < 0) return { error: 'Invalid mileage' }
   if (!Number.isFinite(purchasePrice) || purchasePrice < 0) return { error: 'Invalid purchase price' }
@@ -170,7 +226,8 @@ function sanitizeCarInput(body: Partial<Car>): { car?: Omit<Car, 'id'>; error?: 
       maintenanceCosts: maintenanceCosts.length ? maintenanceCosts : undefined,
       maintenenceCosts: maintenanceCosts.length ? maintenanceCosts : undefined,
       addedCost: sumEntries(addedCosts),
-      addedCosts: addedCosts.length ? addedCosts : undefined
+      addedCosts: addedCosts.length ? addedCosts : undefined,
+      billOfSale
     }
   }
 }
