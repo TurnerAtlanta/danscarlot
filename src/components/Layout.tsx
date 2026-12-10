@@ -6,6 +6,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { darkMode, setDarkMode } = useTheme()
   const location = useLocation()
 
+  const linkClass = (path: string) =>
+    location.pathname === path ? 'text-brand font-medium' : 'text-slate-300'
+
   return (
     <div className={darkMode ? 'dark bg-slate-950' : 'bg-slate-50 text-slate-900'}>
       <div className="min-h-screen flex flex-col">
@@ -16,26 +19,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="font-semibold tracking-wide">Dan&apos;s Car Lot</span>
             </Link>
             <nav className="flex items-center gap-4 text-sm">
-              <Link
-                to="/"
-                className={location.pathname === '/' ? 'text-brand font-medium' : 'text-slate-300'}
-              >
+              <Link to="/dashboard" className={linkClass('/dashboard')}>
+                Dashboard
+              </Link>
+              <Link to="/" className={linkClass('/')}>
                 Inventory
               </Link>
-              <Link
-                to="/add"
-                className={
-                  location.pathname === '/add' ? 'text-brand font-medium' : 'text-slate-300'
-                }
-              >
+              <Link to="/add" className={linkClass('/add')}>
                 Add Car
               </Link>
-              <Link
-                to="/reports"
-                className={
-                  location.pathname === '/reports' ? 'text-brand font-medium' : 'text-slate-300'
-                }
-              >
+              <Link to="/reports" className={linkClass('/reports')}>
                 Reports
               </Link>
               <button

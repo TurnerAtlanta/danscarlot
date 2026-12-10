@@ -57,6 +57,7 @@ function json(body: unknown, status = 200): Response {
 
 const MAX_STRING_LENGTH = 500
 const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{5,17}$/i
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}/
 
 function parseEntryList(value: unknown): FinancialEntry[] {
   if (Array.isArray(value)) {
@@ -101,7 +102,7 @@ function sumEntries(entries: FinancialEntry[] = []): number {
 function sanitizeCarInput(body: Partial<Car>): { car?: Omit<Car, 'id'>; error?: string } {
   const make = String(body.make ?? '').trim()
   const model = String(body.model ?? '').trim()
-  const vin = String(body.vin ?? '').trim()
+  const vin = String(body.vin ?? '').trim().toUpperCase()
   const trim = String(body.trimLevel ?? body.trim ?? '').trim()
   const year = Number(body.year)
   const price = Number(body.price ?? body.salePrice ?? 0)
@@ -109,8 +110,8 @@ function sanitizeCarInput(body: Partial<Car>): { car?: Omit<Car, 'id'>; error?: 
   const purchasePrice = Number(body.purchasePrice ?? 0)
   const salePrice = Number(body.salePrice ?? body.price ?? 0)
   const status = body.status === 'sold' ? 'sold' : 'inventory'
-  const purchaseDate = typeof body.purchaseDate === 'string' ? body.purchaseDate : undefined
-  const soldDate = typeof body.soldDate === 'string' ? body.soldDate : undefined
+  const purchaseDateRaw = typeof body.purchaseDate === 'string' ? body.purchaseDate.trim() : ''
+  const soldDateRaw = typeof body.soldDate === 'string' ? body.soldDate.trim() : ''
   const fundingSource = String(body.fundingSource ?? '').trim()
   const fundingSources = parseEntryList(body.fundingSources ?? body.fundingSourceEntries ?? body.fundingSource)
   const maintenanceCosts = parseEntryList(
@@ -135,7 +136,11 @@ function sanitizeCarInput(body: Partial<Car>): { car?: Omit<Car, 'id'>; error?: 
   if (!Number.isFinite(mileage) || mileage < 0) return { error: 'Invalid mileage' }
   if (!Number.isFinite(purchasePrice) || purchasePrice < 0) return { error: 'Invalid purchase price' }
   if (!Number.isFinite(salePrice) || salePrice < 0) return { error: 'Invalid sale price' }
+  if (purchaseDateRaw && !DATE_PATTERN.test(purchaseDateRaw)) return { error: 'Invalid purchase date' }
+  if (soldDateRaw && !DATE_PATTERN.test(soldDateRaw)) return { error: 'Invalid sold date' }
 
+  const purchaseDate = purchaseDateRaw || undefined
+  const soldDate = status === 'sold' ? soldDateRaw || new Date().toISOString().slice(0, 10) : undefined
   const description = body.description ? String(body.description).slice(0, 5000) : undefined
   const fundingSummary = fundingSource || (fundingSources.length ? fundingSources.map((entry) => `${entry.label}: ${entry.amount}`).join(', ') : undefined)
 
@@ -168,6 +173,11 @@ function sanitizeCarInput(body: Partial<Car>): { car?: Omit<Car, 'id'>; error?: 
       addedCosts: addedCosts.length ? addedCosts : undefined
     }
   }
+}
+
+function vinTaken(cars: Car[], vin: string, exceptId?: string): boolean {
+  const target = vin.toUpperCase()
+  return cars.some((entry) => entry.id !== exceptId && String(entry.vin ?? '').toUpperCase() === target)
 }
 
 export class CarStore {
@@ -205,6 +215,7 @@ export class CarStore {
       if (error || !car) return json({ error: error ?? 'Invalid input' }, 400)
 
       const cars = await this.getCars()
+      if (vinTaken(cars, car.vin)) return json({ error: 'A vehicle with this VIN already exists' }, 409)
       const newCar: Car = { id: crypto.randomUUID(), ...car }
       cars.push(newCar)
       await this.saveCars(cars)
@@ -222,6 +233,7 @@ export class CarStore {
       const cars = await this.getCars()
       const index = cars.findIndex((c) => c.id === id)
       if (index === -1) return json({ error: 'Car not found' }, 404)
+      if (vinTaken(cars, car.vin, id)) return json({ error: 'A vehicle with this VIN already exists' }, 409)
 
       const updated: Car = { id, ...car }
       cars[index] = updated
